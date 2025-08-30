@@ -1,0 +1,600 @@
+Marcos
+marcoslodato
+En línea
+
+CarLitoGOD — 13:43
+Justo estabamos viendo eso
+PedriGOD — 13:43
+tambien lo podes comvertir y mostrar en ETH
+CarLitoGOD — 13:43
+Si querés te lo pasamos a eth
+Imagen
+Es q los depositos los tenemos q hacer en wei
+Si o si, por un tema q no tenemos tantos fondos
+CarLitoGOD — 13:51
+uint256 public minDeposit = 0.00001 ether;
+
+esto valen es el depósito mínimo que se puede hacer en eth
+
+pero obviamente también ponemos un depósito máximo por el tema de que no tenemos tantos sepolia eth disponibles
+@ArcaCODE
+El máximo es 0.0001 eth
+O sea el contrato maneja todo con wei, pero te facilitamos para que pueda poner en eth
+pero fijate que el rango de lo que deposita se encuentre entre esos dos
+PedriGOD — 13:57
+Imagen
+CarLitoGOD — 13:57
+JUJU
+Brussocracia — 13:57
+amigo esta banda vuela
+PedriGOD — 13:58
+Imagen
+@ArcaCODE a los valores agregale la unidad que es ETH
+ArcaCODE — 13:59
+increible
+dome.dome
+en un rato ahcemos una sync
+Imagen
+Imagen
+CarLitoGOD — 14:06
+Good
+Brussocracia — 14:06
+hermoso
+CarLitoGOD — 14:06
+Che valen, metemos break de almuerzo
+En un rato volvemos
+ArcaCODE — 14:06
+mandale tranqui yo ya comi
+Brussocracia — 14:06
+#GiveUsThe50K
+ArcaCODE — 14:06
+KJJJJ
+es gatis comer aca increible
+gratis
+Brussocracia — 14:07
+posta'
+ArcaCODE — 14:07
+literal
+todo gratis
+cafe woks fruta
+una sala de masajes (?
+Brussocracia — 14:07
+ese lugar tiene fondos que no saben en que usarlos lcaramente
+no se puedeceer
+ArcaCODE — 14:08
+turbio mal
+Brussocracia — 14:08
+lavadero de dinero
+manda foto dps
+ArcaCODE — 14:08
+dale
+Imagen
+Después mando un vídeo de los que les digo
+Brussocracia — 14:09
+amigo tengo una gopro 3+ black que filma en 4 k tirada
+y tmb tengo la 8
+te la presto amigo
+ArcaCODE — 14:09
+compro.compro
+mi alias
+Brussocracia — 14:09
+jaja
+te la presto unos dias y si te anda bien  arreglamos no te hagas  problema
+CarLitoGOD — 15:02
+Volvimos
+como viene ese frontón
+ArcaCODE — 15:06
+KJJJ
+bien bien
+dame una hora mas y ahcemos una Sync asi afinamos la conexion de los endpoints
+CarLitoGOD — 15:06
+dale, a nosotros nos falta una banda de métodos todavía
+ArcaCODE — 15:06
+bien bien bien
+CarLitoGOD — 15:06
+Pero ahora nos lo ponemos a armar
+ArcaCODE — 15:06
+si tienen
+una mapeo de los endpoints
+me serviria una banda
+CarLitoGOD — 15:07
+jp está documentando todo los endpoint
+ArcaCODE — 15:07
+ya lei los de la documentation
+ah bien bien
+excelente
+CarLitoGOD — 15:07
+Y podés ver el valor de retorno
+ArcaCODE — 15:07
+a las 16 hacemos una sync
+CarLitoGOD — 15:07
+Ahora apenas reanudamos, volvemos a documentar
+Tamos haciendo un cafecito
+ArcaCODE — 15:13
+buanco buanco
+Brussocracia — 15:39
+1d4ddd5cedc846a19d68235e3925fe95
+PedriGOD — 15:39
+async function report(units) {
+
+  if (!units || units <= 0) {
+    throw new Error("Las unidades deben ser mayores a 0");
+  }
+
+  // Ejecutar transacción
+  const tx = await contractOracle.ReportUsage(units);
+  //const tx = await contractOracle.ReportUsage(units);
+  const receipt = await tx.wait();
+
+  return {
+    txHash: receipt.hash,
+    totalCost: ethers.formatEther(receipt.totalCost).toString(),
+    unitsConsumed: receipt.unitsConsumed.toString()
+  };
+}
+
+const postReportUsage = async (req, res) => {
+  try {
+    const { units } = req.body;
+
+    if (!units) {
+      return res.status(400).json({ error: "Se requiere units" });
+    }
+
+    const result = await report(units);
+
+    res.status(201).json({
+      message: "Consumo reportado correctamente",
+      ...result
+    });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+{
+    "error": "invalid BigNumberish value (argument="value", value=null, code=INVALID_ARGUMENT, version=6.15.0)"
+}
+CarLitoGOD — 15:42
+totalCost: ethers.formatEther(event.args.totalCost),
+  unitsConsumed: event.args.unitsConsumed.toString()
+async function report(units) {
+  if (!units || units <= 0) {
+    throw new Error("Las unidades deben ser mayores a 0");
+  }
+
+  // Enviar tx
+  const tx = await contractOracle.ReportUsage(units);
+  const receipt = await tx.wait();
+
+  // Buscar el evento UsageReported en los logs
+  const event = receipt.logs.find(l => l.fragment?.name === "UsageReported");
+
+  let totalCost = null;
+  let unitsConsumed = null;
+
+  if (event) {
+    totalCost = event.args.totalCost;
+    unitsConsumed = event.args.unitsConsumed;
+  }
+
+  return {
+    txHash: receipt.hash,
+    totalCost: totalCost ? ethers.formatEther(totalCost) : null,
+    unitsConsumed: unitsConsumed ? unitsConsumed.toString() : null
+  };
+}
+async function report(units) {
+  if (!units || units <= 0) {
+    throw new Error("Las unidades deben ser mayores a 0");
+  }
+
+  // Ejecutar transacción
+  const tx = await contractOracle.ReportUsage(units);
+  const receipt = await tx.wait(); // Esperamos a que se mine
+
+  return {
+    txHash: receipt.hash,
+    blockNumber: receipt.blockNumber,
+    gasUsed: receipt.gasUsed.toString(),
+    status: receipt.status // 1 = éxito, 0 = fallo
+  };
+}
+ArcaCODE — 16:02
+estan para hablar?
+CarLitoGOD — 16:10
+si
+ArcaCODE — 16:10
+okey dale ya me conecto
+CarLitoGOD — 16:11
+dale
+ArcaCODE — 16:11
+paren que voy a la sala insonorizada
+CarLitoGOD — 16:11
+a bueeeeeno
+Brussocracia — 16:11
+tremendo
+ArcaCODE — 16:13
+TOY
+PedriGOD — 16:15
+POST http://localhost:3000/api/report-usage
+Imagen
+POST http://localhost:3000/api/add-deposit
+Imagen
+CarLitoGOD — 16:16
+https://sepolia.etherscan.io/address/0xb0489bcbfac0c7a19a9ca0b1acf7bc67c1c7a065
+Ethereum (ETH) Blockchain Explorer
+Address: 0xb0489bcb...7c1c7a065 | Etherscan
+Contract: Unverified | Balance: $0 across 0 Chains | Transactions: 11 | As at Aug-30-2025 07:16:46 PM (UTC)
+Imagen
+0xB0489bCBfac0c7A19A9CA0B1acF7BC67C1c7A065
+PedriGOD — 16:20
+{
+  "amount": 0.00001
+}
+{
+  "units": 1
+}
+Brussocracia — 16:36
+@JPEstelles
+PedriGOD — 16:36
+U_974233767b99d5
+Imagen
+ArcaCODE — 16:41
+https://render.com/
+Render
+Cloud Application Platform | Render
+On Render, you can build, deploy, and scale your apps with unparalleled ease – from your first user to your billionth.
+Cloud Application Platform | Render
+PedriGOD — 16:53
+POST http://localhost:3000/api/close-session
+CarLitoGOD — 16:59
+0x311D153DE10cAaE6C937c461CEdC6175B67D49Cc
+Imagen
+Brussocracia — 17:04
+efectividad del contrato
+100%
+PedriGOD — 17:04
+POST http://localhost:3000/api/cancel-session
+Imagen
+# Created by https://www.toptal.com/developers/gitignore/api/macos,windows,linux,visualstudiocode,node
+# Edit at https://www.toptal.com/developers/gitignore?templates=macos,windows,linux,visualstudiocode,node
+
+### Linux ###
+*~
+
+# temporary files which can be created if a process still has a handle open of a deleted file
+.fuse_hidden*
+
+# KDE directory preferences
+.directory
+
+# Linux trash folder which might appear on any partition or disk
+.Trash-*
+
+# .nfs files are created when an open file is removed but is still being accessed
+.nfs*
+
+### macOS ###
+# General
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Icon must end with two \r
+Icon
+
+
+# Thumbnails
+._*
+
+# Files that might appear in the root of a volume
+.DocumentRevisions-V100
+.fseventsd
+.Spotlight-V100
+.TemporaryItems
+.Trashes
+.VolumeIcon.icns
+.com.apple.timemachine.donotpresent
+
+# Directories potentially created on remote AFP share
+.AppleDB
+.AppleDesktop
+Network Trash Folder
+Temporary Items
+.apdisk
+
+### macOS Patch ###
+# iCloud generated files
+*.icloud
+
+### Node ###
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+.pnpm-debug.log*
+
+# Diagnostic reports (https://nodejs.org/api/report.html)
+report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
+
+# Runtime data
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# Directory for instrumented libs generated by jscoverage/JSCover
+lib-cov
+
+# Coverage directory used by tools like istanbul
+coverage
+*.lcov
+
+# nyc test coverage
+.nyc_output
+
+# Grunt intermediate storage (https://gruntjs.com/creating-plugins#storing-task-files)
+.grunt
+
+# Bower dependency directory (https://bower.io/)
+bower_components
+
+# node-waf configuration
+.lock-wscript
+
+# Compiled binary addons (https://nodejs.org/api/addons.html)
+build/Release
+
+# Dependency directories
+node_modules/
+jspm_packages/
+
+# Snowpack dependency directory (https://snowpack.dev/)
+web_modules/
+
+# TypeScript cache
+... (137 líneas restantes)
+Contraer
+message.txt
+5 KB
+﻿
+# Created by https://www.toptal.com/developers/gitignore/api/macos,windows,linux,visualstudiocode,node
+# Edit at https://www.toptal.com/developers/gitignore?templates=macos,windows,linux,visualstudiocode,node
+
+### Linux ###
+*~
+
+# temporary files which can be created if a process still has a handle open of a deleted file
+.fuse_hidden*
+
+# KDE directory preferences
+.directory
+
+# Linux trash folder which might appear on any partition or disk
+.Trash-*
+
+# .nfs files are created when an open file is removed but is still being accessed
+.nfs*
+
+### macOS ###
+# General
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Icon must end with two \r
+Icon
+
+
+# Thumbnails
+._*
+
+# Files that might appear in the root of a volume
+.DocumentRevisions-V100
+.fseventsd
+.Spotlight-V100
+.TemporaryItems
+.Trashes
+.VolumeIcon.icns
+.com.apple.timemachine.donotpresent
+
+# Directories potentially created on remote AFP share
+.AppleDB
+.AppleDesktop
+Network Trash Folder
+Temporary Items
+.apdisk
+
+### macOS Patch ###
+# iCloud generated files
+*.icloud
+
+### Node ###
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+.pnpm-debug.log*
+
+# Diagnostic reports (https://nodejs.org/api/report.html)
+report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
+
+# Runtime data
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# Directory for instrumented libs generated by jscoverage/JSCover
+lib-cov
+
+# Coverage directory used by tools like istanbul
+coverage
+*.lcov
+
+# nyc test coverage
+.nyc_output
+
+# Grunt intermediate storage (https://gruntjs.com/creating-plugins#storing-task-files)
+.grunt
+
+# Bower dependency directory (https://bower.io/)
+bower_components
+
+# node-waf configuration
+.lock-wscript
+
+# Compiled binary addons (https://nodejs.org/api/addons.html)
+build/Release
+
+# Dependency directories
+node_modules/
+jspm_packages/
+
+# Snowpack dependency directory (https://snowpack.dev/)
+web_modules/
+
+# TypeScript cache
+*.tsbuildinfo
+
+# Optional npm cache directory
+.npm
+
+# Optional eslint cache
+.eslintcache
+
+# Optional stylelint cache
+.stylelintcache
+
+# Microbundle cache
+.rpt2_cache/
+.rts2_cache_cjs/
+.rts2_cache_es/
+.rts2_cache_umd/
+
+# Optional REPL history
+.node_repl_history
+
+# Output of 'npm pack'
+*.tgz
+
+# Yarn Integrity file
+.yarn-integrity
+
+# dotenv environment variable files
+.env
+.env.development.local
+.env.test.local
+.env.production.local
+.env.local
+
+# parcel-bundler cache (https://parceljs.org/)
+.cache
+.parcel-cache
+
+# Next.js build output
+.next
+out
+
+# Nuxt.js build / generate output
+.nuxt
+dist
+
+# Gatsby files
+.cache/
+# Comment in the public line in if your project uses Gatsby and not Next.js
+# https://nextjs.org/blog/next-9-1#public-directory-support
+# public
+
+# vuepress build output
+.vuepress/dist
+
+# vuepress v2.x temp and cache directory
+.temp
+
+# Docusaurus cache and generated files
+.docusaurus
+
+# Serverless directories
+.serverless/
+
+# FuseBox cache
+.fusebox/
+
+# DynamoDB Local files
+.dynamodb/
+
+# TernJS port file
+.tern-port
+
+# Stores VSCode versions used for testing VSCode extensions
+.vscode-test
+
+# yarn v2
+.yarn/cache
+.yarn/unplugged
+.yarn/build-state.yml
+.yarn/install-state.gz
+.pnp.*
+
+### Node Patch ###
+# Serverless Webpack directories
+.webpack/
+
+# Optional stylelint cache
+
+# SvelteKit build / generate output
+.svelte-kit
+
+### VisualStudioCode ###
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+!.vscode/*.code-snippets
+
+# Local History for Visual Studio Code
+.history/
+
+# Built Visual Studio Code Extensions
+*.vsix
+
+### VisualStudioCode Patch ###
+# Ignore all local history of files
+.history
+.ionide
+
+### Windows ###
+# Windows thumbnail cache files
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+
+# Dump file
+*.stackdump
+
+# Folder config file
+[Dd]esktop.ini
+
+# Recycle Bin used on file shares
+$RECYCLE.BIN/
+
+# Windows Installer files
+*.cab
+*.msi
+*.msix
+*.msm
+*.msp
+
+# Windows shortcuts
+*.lnk
+
+# End of https://www.toptal.com/developers/gitignore/api/macos,windows,linux,visualstudiocode,node
